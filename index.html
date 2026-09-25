@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F4F1">
+<title>가족 사진함</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 로그인 · 안내 화면 -->
+<div class="gate" id="gate">
+  <div class="box">
+    <h1 id="gateTitle">가족 사진함</h1>
+    <p id="gateMsg">불러오는 중…</p>
+    <button class="gbtn" id="loginBtn" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.4 14.4a7.2 7.2 0 0 1 0-4.7V6.6h-4a12 12 0 0 0 0 10.8l4-3z"/><path fill="#EA4335" d="M12 4.8c1.7 0 3.3.6 4.5 1.8l3.4-3.4A12 12 0 0 0 1.4 6.6l4 3.1C6.3 6.9 8.9 4.8 12 4.8z"/></svg>
+      구글 계정으로 들어가기
+    </button>
+    <button class="gbtn" id="gateLogout" hidden>다른 계정으로 들어가기</button>
+  </div>
+</div>
+
+<div class="app" id="app" hidden>
+  <header class="top">
+    <div><h1 id="title">사진</h1><div class="sub" id="sub"></div></div>
+    <div class="top-btns"><button class="pill" id="selBtn">선택</button></div>
+  </header>
+
+  <!-- 사진 (타임라인) -->
+  <main class="screen" id="s-photos">
+    <div class="jump" id="jump" aria-label="달로 이동"></div>
+    <div id="timeline"></div>
+  </main>
+
+  <!-- 앨범 -->
+  <main class="screen" id="s-albums" hidden>
+    <section><div class="sec-h"><h2>사람</h2><small>사진에 표시한 가족</small></div><div class="people" id="people"></div></section>
+    <section><div class="sec-h"><h2>행사 앨범</h2><small>찍은 날짜로 자동 분류</small></div><div class="albums" id="eventAlbums"></div></section>
+    <section><div class="sec-h"><h2>직접 만든 앨범</h2><small>사진 선택 → 앨범에 추가</small></div><div class="albums" id="myAlbums"></div></section>
+    <section id="placesSec"><div class="sec-h"><h2>장소</h2></div><div class="card places" id="places" style="padding-block:2px"></div></section>
+  </main>
+
+  <!-- 앨범 상세 -->
+  <main class="screen" id="s-detail" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <button class="back" id="back">‹ 앨범</button>
+      <button class="act danger" id="albumDel" hidden style="height:34px;font-size:13px">앨범 지우기</button>
+    </div>
+    <div class="detail-h"><h2 id="dTitle"></h2><p id="dMeta"></p></div>
+    <div class="grid" id="dGrid"></div>
+  </main>
+
+  <!-- 검색 -->
+  <main class="screen" id="s-search" hidden>
+    <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input id="q" placeholder="사람, 장소, 행사, 날짜로 찾기" autocomplete="off"></label>
+    <div><div class="lbl">이렇게 찾아보세요</div><div class="sugs" id="sugs"></div></div>
+    <div id="sMeta" class="lbl" style="margin:0"></div>
+    <div class="grid" id="sGrid"></div>
+  </main>
+
+  <!-- 올리기 -->
+  <main class="screen" id="s-backup" hidden>
+    <section class="card">
+      <h2 style="font-size:20px;margin-bottom:6px">가족 사진함에 올리기</h2>
+      <p class="hint" style="margin:0 0 12px" id="upWho"></p>
+      <label class="upload" for="up" id="upLabel">휴대폰에서 사진 고르기</label>
+      <input type="file" id="up" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0">
+      <div class="progress" id="progress" hidden><div class="bar"><i id="progBar"></i></div><small id="progTxt"></small></div>
+      <p class="hint">고른 사진만 올라가요. 찍은 날짜를 읽어 앨범에 자동으로 정리하고, 이미 올린 사진은 건너뛰어요.</p>
+    </section>
+
+    <section class="card">
+      <h2 style="font-size:20px">가족별로 올린 사진</h2>
+      <p class="hint" style="margin:2px 0 4px" id="permHint"></p>
+      <ul class="devices" id="devices"></ul>
+    </section>
+
+    <section class="card">
+      <div class="lbl" id="capLbl">저장 공간</div>
+      <div class="big" id="used"></div>
+      <div class="meter" id="meter"></div>
+      <div class="mleg" id="mleg"></div>
+    </section>
+  </main>
+
+  <!-- 설정 -->
+  <main class="screen" id="s-settings" hidden>
+    <section>
+      <div class="sgroup-h">우리 가족</div>
+      <div class="sgroup">
+        <div class="srow"><div class="t"><b>가족 이름</b><small>화면 위에 보여요</small></div><input class="inline" id="famName" maxlength="12" aria-label="가족 이름"></div>
+        <div id="memberRows"></div>
+        <button class="srow add" id="addMember">+ 가족 추가</button>
+      </div>
+      <p class="hint" style="margin-left:4px" id="memberHint"></p>
+    </section>
+    <section>
+      <div class="sgroup-h">행사 앨범 기준</div>
+      <div class="sgroup">
+        <div id="ruleRows"></div>
+        <button class="srow add" id="addRule">+ 행사 추가</button>
+      </div>
+      <p class="hint" style="margin-left:4px">이 기간에 찍은 사진은 해당 앨범에 자동으로 들어가요. 바꾸면 이미 올린 사진도 다시 정리돼요.</p>
+    </section>
+    <section>
+      <div class="sgroup-h">보기 · 이 기기에만 적용</div>
+      <div class="sgroup">
+        <div class="srow"><div class="t"><b>사진 순서</b></div><div class="segc" data-s="order"></div></div>
+        <div class="srow"><div class="t"><b>한 줄에 사진</b></div><div class="segc" data-s="cols"></div></div>
+        <div class="srow"><div class="t"><b>화면 테마</b></div><div class="segc" data-s="theme"></div></div>
+      </div>
+    </section>
+    <section>
+      <div class="sgroup-h">사진 관리 · 가족 모두에게 적용</div>
+      <div class="sgroup">
+        <div class="srow"><div class="t"><b>사진 삭제</b><small>누가 지울 수 있나요</small></div><div class="segc" data-s="del_perm"></div></div>
+        <div class="srow"><div class="t"><b>휴지통 보관</b><small>지난 뒤 완전히 삭제</small></div><div class="segc" data-s="trash_days"></div></div>
+      </div>
+    </section>
+    <section>
+      <div class="sgroup-h">휴지통</div>
+      <div class="sgroup" style="padding-block:12px">
+        <div id="trashInfo" class="hint" style="margin:0"></div>
+        <div class="trash" id="trash"></div>
+      </div>
+    </section>
+    <section>
+      <div class="sgroup-h">계정</div>
+      <div class="sgroup">
+        <div class="srow"><div class="t"><b id="acctName"></b><small id="acctEmail"></small></div><button class="act" id="logout">로그아웃</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="selbar" id="selbar" hidden><div class="in">
+  <b id="selCount">0장 선택</b>
+  <button class="act danger" id="delBtn">삭제</button>
+  <button class="act primary" id="toAlbum">앨범에 추가</button>
+</div></div>
+
+<nav class="tabbar" id="tabbar" aria-label="메뉴" hidden><div class="in">
+  <button data-tab="photos" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8 8.5"/></svg>사진</button>
+  <button data-tab="albums"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.5"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.5"/></svg>앨범</button>
+  <button data-tab="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>검색</button>
+  <button data-tab="backup"><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.5a4 4 0 0 1-.5 8.5"/><path d="M12 12v8M9 15l3-3 3 3"/></svg>올리기</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>설정</button>
+</div></nav>
+
+<dialog id="viewer"><div class="viewer">
+  <div class="vtop"><button id="vClose">닫기</button><span id="vPos" style="font-size:13px;color:#aaa"></span><div style="display:flex;gap:6px"><button id="vTrash">삭제</button><button id="vAlbum">앨범에 추가</button></div></div>
+  <div class="vimg" id="vImg"><div class="vnav"><button id="vPrev" aria-label="이전 사진">‹</button><button id="vNext" aria-label="다음 사진">›</button></div></div>
+  <div class="vinfo"><h3 id="vTitle"></h3><dl id="vDl"></dl></div>
+</div></dialog>
+
+<dialog id="albumDlg"><div class="sheet">
+  <div class="grab"></div>
+  <h3 style="font-size:20px">앨범에 추가</h3>
+  <div id="albumOpts" style="display:flex;flex-direction:column;max-height:40vh;overflow:auto"></div>
+  <form id="newAlbum"><input id="newName" maxlength="20" placeholder="새 앨범 이름" aria-label="새 앨범 이름"><button class="act primary" type="submit">만들기</button></form>
+  <button class="act" id="albumCancel" type="button">취소</button>
+</div></dialog>
+
+<dialog id="editDlg"><form class="sheet" id="editForm" novalidate></form></dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
