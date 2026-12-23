@@ -30,6 +30,11 @@
 </div>
 
 <div class="box">
+  <div class="muted">받은 바이트 수: <b id="bytes">0</b> &nbsp;·&nbsp; 저울에서 받은 날 데이터(16진수) — 무엇이든 오면 여기에 바로 보입니다</div>
+  <div id="rawhex" class="raw" style="font-family:Consolas,monospace;font-size:12.5px;white-space:pre-wrap;word-break:break-all;min-height:20px;margin-top:6px"></div>
+</div>
+
+<div class="box">
   <div class="muted">마지막으로 읽은 숫자</div>
   <div id="big">–</div>
 </div>
@@ -73,6 +78,7 @@ $('connect').onclick = async function () {
   try {
     port = await navigator.serial.requestPort();
     await port.open({ baudRate: 9600, dataBits: 8, parity: 'odd', stopBits: 1, flowControl: 'none' });
+    try { await port.setSignals({ dataTerminalReady: true, requestToSend: true }); } catch (e) { }
     writer = port.writable.getWriter();
     $('status').innerHTML = '<span class="ok">연결됨 — PRINT 키를 눌러보세요</span>';
     $('connect').disabled = true; $('ask').disabled = false;
@@ -83,23 +89,31 @@ $('connect').onclick = async function () {
 };
 
 $('ask').onclick = async function () {
-  if (writer) await writer.write(new Uint8Array([0x1b, 0x50, 0x0d, 0x0a])); // ESC P CR LF
+  if (writer) { await writer.write(new Uint8Array([0x1b, 0x50, 0x0d, 0x0a])); $('status').innerHTML = '<span class="ok">연결됨 — 무게 요청을 보냈습니다 (' + new Date().toLocaleTimeString() + ')</span>'; } // ESC P CR LF
 };
 
+var total = 0, flushTimer = null;
 async function readLoop() {
   var dec = new TextDecoder('ascii'), buf = '';
+  function flush() { if (buf.trim() !== '') addLine(buf); buf = ''; }
   while (port && port.readable) {
     var reader = port.readable.getReader();
     try {
       while (true) {
         var r = await reader.read();
         if (r.done) break;
+        total += r.value.length;
+        $('bytes').textContent = total;
+        $('rawhex').textContent += Array.from(r.value).map(function (b) { return b.toString(16).padStart(2, '0'); }).join(' ') + ' ';
         buf += dec.decode(r.value, { stream: true });
-        var i;
-        while ((i = buf.indexOf('\n')) >= 0) {
-          addLine(buf.slice(0, i + 1));
-          buf = buf.slice(i + 1);
+        var m;
+        while ((m = buf.match(/\r\n|\r|\n/))) {   // CR, LF, CRLF 어느 것으로 끝나도 한 줄로 처리
+          var end = m.index + m[0].length;
+          addLine(buf.slice(0, end));
+          buf = buf.slice(end);
         }
+        clearTimeout(flushTimer);
+        flushTimer = setTimeout(flush, 500);   // 줄바꿈 없이 와도 0.5초 뒤 표시
       }
     } catch (e) {
       $('status').innerHTML = '<span class="bad">읽기 오류: ' + e.message + '</span>';
