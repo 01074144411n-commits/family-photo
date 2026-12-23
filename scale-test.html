@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>저울 출력 테스트 (Sartorius SBI)</title>
+<style>
+  body { font: 15px/1.5 "Malgun Gothic", system-ui, sans-serif; max-width: 760px; margin: 32px auto; padding: 0 16px; color: #1c2430; }
+  h1 { font-size: 20px; }
+  .box { border: 1px solid #d0d5dd; border-radius: 10px; padding: 16px; margin: 14px 0; }
+  button { height: 40px; padding: 0 18px; border-radius: 8px; border: 1px solid #1d4ed8; background: #1d4ed8; color: #fff; font: inherit; font-weight: 600; cursor: pointer; margin-right: 8px; }
+  button.sub { background: #fff; color: #1d4ed8; }
+  button[disabled] { opacity: .4; cursor: default; }
+  #status { margin-left: 6px; font-weight: 600; }
+  #big { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 6px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eaecf0; vertical-align: top; }
+  td.raw { font-family: Consolas, monospace; white-space: pre; }
+  .ok { color: #15803d; } .bad { color: #c62828; } .muted { color: #667085; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>저울 출력 테스트</h1>
+<p class="muted">설정: 9600 baud · 8 data bits · Odd parity · 1 stop bit · 흐름제어 없음 (저울의 USB 포트 SBI 설정과 같음). 크롬 또는 엣지에서 여세요.</p>
+
+<div class="box">
+  <button id="connect">저울 연결</button>
+  <button id="ask" class="sub" disabled>무게 요청 (ESC P)</button>
+  <span id="status">연결 안 됨</span>
+  <p class="muted">[저울 연결]을 누르고 목록에서 <b>COM3</b>을 고르세요. 연결 후 저울의 <b>PRINT</b> 키를 누르면 아래에 값이 나옵니다.</p>
+</div>
+
+<div class="box">
+  <div class="muted">마지막으로 읽은 숫자</div>
+  <div id="big">–</div>
+</div>
+
+<div class="box">
+  <table>
+    <thead><tr><th>시각</th><th>저울이 보낸 원래 글자</th><th>숫자만</th></tr></thead>
+    <tbody id="log"></tbody>
+  </table>
+  <p class="muted">"원래 글자"에서 ␍(CR)·␊(LF)는 줄바꿈 문자, · 는 공백입니다. 이 표를 사진으로 찍어 보내주세요.</p>
+</div>
+
+<script>
+var port = null, writer = null;
+var $ = function (id) { return document.getElementById(id); };
+
+if (!('serial' in navigator)) {
+  $('status').innerHTML = '<span class="bad">이 브라우저는 지원하지 않습니다. 크롬이나 엣지로 여세요.</span>';
+  $('connect').disabled = true;
+}
+
+function show(s) {
+  return s.replace(/ /g, '·').replace(/\r/g, '␍').replace(/\n/g, '␊').replace(/[\x00-\x1f]/g, function (c) { return '<' + c.charCodeAt(0) + '>'; });
+}
+function numberOf(line) {
+  var m = line.replace(/,/g, '.').match(/([+-])?\s*(\d+(?:\.\d+)?)/);
+  if (!m) return null;
+  return (m[1] === '-' ? '-' : '') + m[2];
+}
+function addLine(line) {
+  var n = numberOf(line);
+  var tr = document.createElement('tr');
+  var t = new Date().toLocaleTimeString();
+  tr.innerHTML = '<td>' + t + '</td><td class="raw"></td><td class="' + (n == null ? 'bad' : 'ok') + '">' + (n == null ? '숫자 없음' : n) + '</td>';
+  tr.children[1].textContent = show(line);
+  $('log').prepend(tr);
+  if (n != null) $('big').textContent = n;
+}
+
+$('connect').onclick = async function () {
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 9600, dataBits: 8, parity: 'odd', stopBits: 1, flowControl: 'none' });
+    writer = port.writable.getWriter();
+    $('status').innerHTML = '<span class="ok">연결됨 — PRINT 키를 눌러보세요</span>';
+    $('connect').disabled = true; $('ask').disabled = false;
+    readLoop();
+  } catch (e) {
+    $('status').innerHTML = '<span class="bad">연결 실패: ' + e.message + '</span>';
+  }
+};
+
+$('ask').onclick = async function () {
+  if (writer) await writer.write(new Uint8Array([0x1b, 0x50, 0x0d, 0x0a])); // ESC P CR LF
+};
+
+async function readLoop() {
+  var dec = new TextDecoder('ascii'), buf = '';
+  while (port && port.readable) {
+    var reader = port.readable.getReader();
+    try {
+      while (true) {
+        var r = await reader.read();
+        if (r.done) break;
+        buf += dec.decode(r.value, { stream: true });
+        var i;
+        while ((i = buf.indexOf('\n')) >= 0) {
+          addLine(buf.slice(0, i + 1));
+          buf = buf.slice(i + 1);
+        }
+      }
+    } catch (e) {
+      $('status').innerHTML = '<span class="bad">읽기 오류: ' + e.message + '</span>';
+    } finally {
+      reader.releaseLock();
+    }
+  }
+}
+</script>
+</body>
+</html>
